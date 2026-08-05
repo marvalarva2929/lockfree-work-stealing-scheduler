@@ -1,0 +1,71 @@
+machine      : Apple M4
+cores        : 10 logical (4 performance + 6 efficiency)
+os / compiler: macOS 26.5 / clang 21.1.7
+flags        : -O2 -std=c++20 -pthread
+runs         : min/median/p99 of 25
+pinning      : UNAVAILABLE (KERN_NOT_SUPPORTED on arm64); turbo/DVFS NOT disabled
+qos          : USER_INTERACTIVE (biases toward performance cores)
+
+=== correctness gate ===
+all configs PASS
+
+=== baselines @ n=10000000 ===
+std::sort         min    290.2  med    291.5  p99    345.0 ms
+serial mergesort  min   1221.2  med   1230.6  p99   1243.3 ms
+
+=== A. scaling sweep (n=10000000, grain=8192) ===
+thr    pool           min_ms     med_ms     p99_ms   vs_1thr    vs_std
+1      lockfree        644.5      646.9      659.7     1.00x     0.45x
+1      mutex           646.2      647.8      655.0     1.00x     0.45x
+2      lockfree        340.1      341.3      343.9     1.89x     0.85x
+2      mutex           340.4      343.1      362.2     1.90x     0.85x
+3      lockfree        259.2      259.8      277.0     2.49x     1.12x
+3      mutex           254.6      262.5      264.6     2.54x     1.14x
+4      lockfree        197.6      243.2      281.7     3.26x     1.47x
+4      mutex           219.6      244.7      281.1     2.94x     1.32x
+6      lockfree        191.3      198.7      207.3     3.37x     1.52x
+6      mutex           197.7      204.4      214.9     3.27x     1.47x
+8      lockfree        153.2      161.8      183.9     4.21x     1.89x
+8      mutex           159.3      178.2      185.3     4.06x     1.82x
+10     lockfree        138.1      149.3      208.9     4.67x     2.10x
+10     mutex           138.2      153.5      229.7     4.68x     2.10x
+
+=== B. granularity sweep (n=10000000, threads=10) ===
+grain      pool           min_ms     med_ms     p99_ms    vs_std
+64         lockfree        697.2      738.0      808.5     0.42x
+64         mutex           539.2      658.6      695.3     0.54x
+256        lockfree        236.8      264.7      297.3     1.23x
+256        mutex           231.0      253.8      302.4     1.26x
+1024       lockfree        159.9      166.3      198.7     1.81x
+1024       mutex           161.3      172.1      190.0     1.80x
+4096       lockfree        142.2      152.4      209.5     2.04x
+4096       mutex           147.1      157.1      175.6     1.97x
+8192       lockfree        140.0      152.2      176.1     2.07x
+8192       mutex           146.3      151.3      210.0     1.98x
+16384      lockfree        138.2      144.3      219.1     2.10x
+16384      mutex           144.1      149.3      158.6     2.01x
+65536      lockfree        131.4      141.4      171.0     2.21x
+65536      mutex           134.4      145.0      153.3     2.16x
+262144     lockfree        127.8      136.6      166.0     2.27x
+262144     mutex           134.0      139.9      147.1     2.17x
+1048576    lockfree        136.3      217.3      363.4     2.13x
+1048576    mutex           130.8      135.7      182.5     2.22x
+
+=== C. input-size crossover (threads=10, grain=8192) ===
+n              std_ms   lockfree      mutex    lf_vs_std
+1000             0.01       6.66       0.14        0.00x
+10000            0.13       0.35       0.34        0.36x
+50000            1.36       3.63       0.58        0.38x
+100000           2.52       9.59       1.21        0.26x
+500000          14.15       9.92       4.54        1.43x
+1000000         30.02      10.15       9.46        2.96x
+5000000        153.00      61.46      67.10        2.49x
+10000000       290.29     109.02     141.10        2.66x
+
+=== D. deque instrumentation (threads=10) ===
+workload                    local     steals     global   cas_fail  empty_pop    steal%
+mergesort n=10M              4040         54          1          9    1138673      1.3%
+mergesort n=1M                230         24          1         11     123752      9.4%
+fine-grain n=10M            32702         64          1         12    1125831      0.2%
+
+wrote results.csv
