@@ -21,4 +21,4 @@ bench: bench/pool_bench
 	cd bench && ./pool_bench 25
 
 clean:
-	rm -f mergesort_test bench/pool_bench bench/results.csv
+	rm -f mergesort_test bench/pool_bench

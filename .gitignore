@@ -3,5 +3,4 @@ bench/pool_bench
 *.o
 *.out
 *.dSYM/
-results.csv
 pool_results.txt
